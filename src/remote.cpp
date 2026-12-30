@@ -420,7 +420,7 @@ static bool VerifyHost(RemoteSession *session, const RemoteSettings &settings, c
 
 static bool StartSftp(RemoteSession *session)
 {
-    LOG_printf("ISFTP authentication succeeded; starting subsystem (10 second limit)");
+    LOG_printf("ISFTP authentication succeeded; starting subsystem (5 second limit)");
     libssh2_session_set_blocking(session->ssh, 0);
     ULONGLONG started = GetTickCount64();
     char previous[256] = {};
@@ -446,10 +446,10 @@ static bool StartSftp(RemoteSession *session)
             snprintf(previous, sizeof(previous), "%.255s", stage);
             LOG_printf("ISFTP startup: %s", previous);
         }
-        if (GetTickCount64() - started >= 10000)
+        if (GetTickCount64() - started >= 5000)
         {
             char detail[384];
-            snprintf(detail, sizeof(detail), "subsystem startup timed out after 10 seconds: %s", previous);
+            snprintf(detail, sizeof(detail), "subsystem startup timed out after 5 seconds: %s", previous);
             LocalFailure(session, detail);
             break;
         }

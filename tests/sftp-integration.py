@@ -262,12 +262,12 @@ def main():
                 if reject:
                     assert "Unable to request SFTP subsystem" in output
                 elapsed = time.monotonic() - started
-                if delay > 10:
-                    assert 9 <= elapsed < 15, f"Fallback took {elapsed:.1f} seconds"
-                    assert "subsystem startup timed out after 10 seconds" in output
+                if delay > 5:
+                    assert 4.5 <= elapsed < 9, f"Fallback took {elapsed:.1f} seconds"
+                    assert "subsystem startup timed out after 5 seconds" in output
                 if reject:
                     assert elapsed < 5, f"Rejection fallback took {elapsed:.1f} seconds"
-                if reject or delay > 10:
+                if reject or delay > 5:
                     assert "falling back to plain FTP" in output
                     assert "FTP connected" in output
                 else:

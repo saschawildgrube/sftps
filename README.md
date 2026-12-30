@@ -24,7 +24,7 @@ A reachable SSH endpoint with incompatible algorithms stops rather than
 falling back; consult the logged handshake error.
 
 Authentication rejection and explicit subsystem errors trigger immediate FTP
-fallback in auto mode. A silent subsystem has a 10-second startup deadline.
+fallback in auto mode. A silent subsystem has a 5-second startup deadline.
 Failed SSH connections are shut down before cleanup to avoid waiting for a
 stalled server before opening FTP.
 
@@ -156,7 +156,7 @@ implementation.
 
 ## Validation
 
-SFTP subsystem startup allows up to 10 seconds after authentication and logs
+SFTP subsystem startup allows up to 5 seconds after authentication and logs
 the pending initialization stage (channel, subsystem request, or SFTP version
 reply). A startup failure or timeout triggers FTP fallback in auto mode. This makes server
 startup delays distinguishable from host-key and authentication failures.
