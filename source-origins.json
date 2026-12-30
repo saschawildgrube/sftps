@@ -1,0 +1,387 @@
+[
+    {
+        "source":  "_legacy/SFTPS.2/src/balancing.cpp",
+        "target":  "src/balancing.cpp",
+        "sha256":  "C05A1075F0F2D34B1F6F1647DCF7ABDA73302D69245A8C5B3D459A5B580E384A"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/concurrency.cpp",
+        "target":  "src/concurrency.cpp",
+        "sha256":  "3D3FF5779D834AFC53405C8CF1BE29EC12487AC11B70E8A16A6C9E633C58E8EA"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/config.cpp",
+        "target":  "src/config.cpp",
+        "sha256":  "ACD3E803D3C1E470EDED43350D79C58D534D82ACE6A67D1BBED0396FB23B14C7"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/directory.cpp",
+        "target":  "src/directory.cpp",
+        "sha256":  "54B9A00F0CBB4ADE1DCDA840FB235C6DF213EF972F83B2D7A2F100D1AD7E2AEC"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/fast.cpp",
+        "target":  "src/fast.cpp",
+        "sha256":  "398C1F49C76C305B6468B9BEA217A9E8EBF389A9890E7644A6111A61058556F0"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/fileaccess.cpp",
+        "target":  "src/fileaccess.cpp",
+        "sha256":  "DA0FE5300F56D651229F456ED432360A324585338FA4BFF8FDF499410F732BCB"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/ftplib/ftplib.cpp",
+        "target":  "src/ftplib/ftplib.cpp",
+        "sha256":  "B1A3A6A93953135302098EB94AA5FA2AC35BFD490E935C4F3AE6C3F4B6D671BF"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/host.cpp",
+        "target":  "src/host.cpp",
+        "sha256":  "2B3A5874AF1661654A8A15381FF7B74B1ADC6654CCFCA1F6A7235585D5A105D0"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/lists.cpp",
+        "target":  "src/lists.cpp",
+        "sha256":  "E943C4472E4A5AD44F42050D6A4D616919BA26ACAF89051B734B6623804F59E9"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/log.cpp",
+        "target":  "src/log.cpp",
+        "sha256":  "71C30673157030D8280DA5F74A50DB7B33F43C7C35405691FF2B308E02029779"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/parser.cpp",
+        "target":  "src/parser.cpp",
+        "sha256":  "D0D532A6F2BC8AF11193BA70138691A76E39B3D0FDE6FB3847FBCD3D58F24AE7"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/registry.cpp",
+        "target":  "src/registry.cpp",
+        "sha256":  "95B37A7D006A74F7285FEAD18F2464CCB1279BB654ED7D567A938AAE7E08CF1B"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/report.cpp",
+        "target":  "src/report.cpp",
+        "sha256":  "333D966B61A861FBEB8DCF6A0E6BB0AE09C72CB1B997308D38F244688BC64D87"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/sftps.cpp",
+        "target":  "src/sftps.cpp",
+        "sha256":  "1273F38EC45CA55ADB031C79E2C4A0688685E45F61628FAFD92DFFE87A025782"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/sockerr.cpp",
+        "target":  "src/sockerr.cpp",
+        "sha256":  "42CFB0BFE113F6FBB33166E8B4BB2446F3EEDEDD27A6EEBA7B06DD513CA3EBCF"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/concurrency.h",
+        "target":  "src/concurrency.h",
+        "sha256":  "5559607194910EE9A70B803CF39912C8BAE63DD50900AC7BD03855C756DCCA88"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/config.h",
+        "target":  "src/config.h",
+        "sha256":  "EB3BD3DFB85051A1B4756387F414C9F2368A498A09611D501C24BCDE2E35447D"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/fast.h",
+        "target":  "src/fast.h",
+        "sha256":  "7165A396B5F42EA91D5777A48FBBB201A04A7E149CD463C8EE529C2C164B5425"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/files.h",
+        "target":  "src/files.h",
+        "sha256":  "0F001A74964065EEFD1108618ABAD5FC9B7D19E621824F0E95C2FEFAD2817EF8"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/lists.h",
+        "target":  "src/lists.h",
+        "sha256":  "C2A74E93FC886E5A128C73E9293568C87D2D10328276668D389DB1CA263A5393"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/log.h",
+        "target":  "src/log.h",
+        "sha256":  "19D96693D659E7EE8F396DA9567697FDEF058E619592D5E46ABDD1D9AD12265C"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/parser.h",
+        "target":  "src/parser.h",
+        "sha256":  "48838C9234012D77730E286A2D7E34C1A7F754CDF24EE242023EBFAFEBD3C2D5"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/report.h",
+        "target":  "src/report.h",
+        "sha256":  "7DDCBC0B129728F05DAB174415979E644EEA5D510D50367D1240268776DC2339"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/resource.h",
+        "target":  "src/resource.h",
+        "sha256":  "AAF66278DC642E34F0422F3150F738038EDB60F64323987F6A2B4AF7769310A2"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/text.h",
+        "target":  "src/text.h",
+        "sha256":  "0C899123F0534DB2678BCB6B3C43F040FEC483D89873EEB03F7CD59B5566D8E3"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/_versions.h",
+        "target":  "src/_versions.h",
+        "sha256":  "2B74EE16D257A9C1ABF9EC83057BCC1DE3171498FAB93219E807EBCC8168E11B"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/ftplib/ftplib.h",
+        "target":  "src/ftplib/ftplib.h",
+        "sha256":  "F0F1FF9058CDD4DDB4878ACF08F73BC1DF671CFD34BF7A6B1CA4600862EA7E84"
+    },
+    {
+        "source":  "_legacy/SFTPS.2/src/ftplib/sockerr.h",
+        "target":  "src/ftplib/sockerr.h",
+        "sha256":  "A8DF6AF9A66C20729F499304FF4FA1B863980B44470A8715A82B7FA193D025CF"
+    },
+    {
+        "source":  "_legacy/BTools/tools.c",
+        "target":  "vendor/btools/tools.c",
+        "sha256":  "25550D114F3A8658636B73E355B626695E225A520E2677C30420B15356CB1678"
+    },
+    {
+        "source":  "_legacy/BTools/tools.h",
+        "target":  "vendor/btools/tools.h",
+        "sha256":  "F837646B343D8DC6D98BE4F28943829A9C5868D9CF0008A2921227B18A491DB6"
+    },
+    {
+        "source":  "_legacy/BTools/lists.c",
+        "target":  "vendor/btools/lists.c",
+        "sha256":  "BD664B41A583FAC90BD356452F7B635FCECC8B21F188ACBDAF49DD036FE0A5D6"
+    },
+    {
+        "source":  "_legacy/BTools/lists.h",
+        "target":  "vendor/btools/lists.h",
+        "sha256":  "380167645FE0C670F678477B9976DE2AD9EE6F4D404BBA7874E27040598AD52A"
+    },
+    {
+        "source":  "_legacy/BTools/parser.c",
+        "target":  "vendor/btools/parser.c",
+        "sha256":  "C75EC1557142953530BF487E0F18D878FBA535FAB46969EC98E22174FA239508"
+    },
+    {
+        "source":  "_legacy/BTools/parser.h",
+        "target":  "vendor/btools/parser.h",
+        "sha256":  "85F5F1D7FAC2B7E3949EB690E926A264A04FB693A2EA9EC950B1513CD82ABFDF"
+    },
+    {
+        "source":  "_legacy/BTools/sysdef.h",
+        "target":  "vendor/btools/sysdef.h",
+        "sha256":  "2F0478DBC7104153BF65A45E1364D6D6DFF8FAD49B931AFFABB56D9E724EFCA3"
+    },
+    {
+        "source":  "_legacy/BTools/sysspecs.h",
+        "target":  "vendor/btools/sysspecs.h",
+        "sha256":  "14F4D4E90E7231AE0EE7838A4AE832764E7AD4BA31C0C6DA913A0D0230F21C71"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/SDXF.c",
+        "target":  "vendor/sdxf/src/SDXF.c",
+        "sha256":  "AE4F58E2D3B422E465665111DC9794875FB7FE6E4B1398EA0CA5D8372C13FC13"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/SDXtools.c",
+        "target":  "vendor/sdxf/src/SDXtools.c",
+        "sha256":  "D34844282070195F6A409224BC7745734A5F02824DF9402ACD4C1FA73FCC654E"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/transtab.c",
+        "target":  "vendor/sdxf/src/transtab.c",
+        "sha256":  "8237F45C9AF1B9FDF3D35F96C4941A8CA8D4E5B790264BD4D835109AD4E8E19E"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/UTF8.c",
+        "target":  "vendor/sdxf/src/UTF8.c",
+        "sha256":  "8A120C441B47B061CA1FB94A897C89640BDB5EB0CC3D95FACFFE44A117232954"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/float.c",
+        "target":  "vendor/sdxf/src/float.c",
+        "sha256":  "8FD0085895DD02ED3FEACD6335E89B2EA6B8A5F46F1D2792111B492F2FEE514E"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/runleng.c",
+        "target":  "vendor/sdxf/src/runleng.c",
+        "sha256":  "0DB46D9E57B615422EB0D08B74146C0F6FD0426E2DFF008582F03A8CA55EF272"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/AES.c",
+        "target":  "vendor/sdxf/src/AES.c",
+        "sha256":  "B2EF8E10F49707031C8E9115B47C4640C4AAD40CB0E6F5445C0325F74CF7EA06"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/RC4.c",
+        "target":  "vendor/sdxf/src/RC4.c",
+        "sha256":  "BABF8A6A9EA39253608240E5897D4FB2B7EEA8CC2958CE4EB459A9102E1F6AB5"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/rijndael.c",
+        "target":  "vendor/sdxf/src/rijndael.c",
+        "sha256":  "23650EBCEB6BB8D40ADA4DBDEF01487F082F6EBD09DE76CE338D466ACBB5B837"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/SHA1.c",
+        "target":  "vendor/sdxf/src/SHA1.c",
+        "sha256":  "BFA13B6B9B99320DCFD6198D944DA98D0FE790C0AFBDB9CD579508EB04D0364C"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/compress.h",
+        "target":  "vendor/sdxf/src/compress.h",
+        "sha256":  "0C7736810E78DFF77A05D684D56E9F6B1C1E90A1F219896BC31F2CF6716A9C31"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/float.h",
+        "target":  "vendor/sdxf/src/float.h",
+        "sha256":  "53F4DE87254C62C82AA85A3DE5A43F64B1676DC8931926B7A43489D308104FC9"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/transtab.h",
+        "target":  "vendor/sdxf/src/transtab.h",
+        "sha256":  "74A2CE196D914AA099311DA9BFEACB8E49137D803243E55DB81287901B37A846"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/SDXtxt.h",
+        "target":  "vendor/sdxf/src/SDXtxt.h",
+        "sha256":  "0E4682DF56512E41B4AFA4FD44395642941D75C46D00ED26326F41F3E8C860D2"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/rijndael.h",
+        "target":  "vendor/sdxf/src/rijndael.h",
+        "sha256":  "E72A7C9A0F0BB1F015062E7935BF9747BAA291FAC1DDF8D29CA9045A581FE375"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/SHA.h",
+        "target":  "vendor/sdxf/src/SHA.h",
+        "sha256":  "74EECC6EBA9282EC49C4CD07C4FEEA2B4EB0D3D0299DB2F23A7F4EDC2B92215D"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/src/natuser.h",
+        "target":  "vendor/sdxf/src/natuser.h",
+        "sha256":  "C33AA10233BC53717498FA632051750DC8C1C60D16D807E1E0342F10DA75D68E"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/include/SDXF.h",
+        "target":  "vendor/sdxf/include/SDXF.h",
+        "sha256":  "55B41FC66C3F880F5744E929FA9BEF60B25E146BBD996F506262B878AAE0AE4D"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/include/SDXtools.h",
+        "target":  "vendor/sdxf/include/SDXtools.h",
+        "sha256":  "4DBD2F9DAC57A917CA4C99C58CEEE8EBC99DB0750895A60047FC6299D8FEF54D"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/SDXF/include/UTF8.h",
+        "target":  "vendor/sdxf/include/UTF8.h",
+        "sha256":  "8F093CD2CCF50BBD62CAF77DBD1F412A347A30D427044B51DF887E184C1F4531"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/adler32.c",
+        "target":  "vendor/zlib/adler32.c",
+        "sha256":  "7606B3E39B81DFF47CBA8863227E90AEEBA294EB2F1973821484067C37FC7C4B"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/compress.c",
+        "target":  "vendor/zlib/compress.c",
+        "sha256":  "020E824E14948609FB9C6AE4E164D79500D683963E8EFF9DB08C2BE71E461D13"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/crc32.c",
+        "target":  "vendor/zlib/crc32.c",
+        "sha256":  "7055CC0CA9A08412E247C3544588565C322B493A13227B0DDB8BF01BA0CDE6A3"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/deflate.c",
+        "target":  "vendor/zlib/deflate.c",
+        "sha256":  "B1EA60C8F87EE5CD6CB9543715336E72F42EEE5E3CBFAB4D940C48EC13FC6C0C"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/inffast.c",
+        "target":  "vendor/zlib/inffast.c",
+        "sha256":  "7499D4A5C1AFF5F0269D16C1ECCBED5909CD159DF71A41E913769BB9DB2E1DD9"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/inflate.c",
+        "target":  "vendor/zlib/inflate.c",
+        "sha256":  "7925640693E58FDA05F45A68003121EFD0DEE25C97AF9CA410DB89FA12A12161"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/inftrees.c",
+        "target":  "vendor/zlib/inftrees.c",
+        "sha256":  "3314B9DCE30F7FB1C5032A917377C210C6091DC482BE2549F7ACEB6E3536AC9D"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/trees.c",
+        "target":  "vendor/zlib/trees.c",
+        "sha256":  "3C507CF352BC5B1FE3BA28AE8E5054DE3E04318E78E8F21B6A479E8E28FC984C"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/uncompr.c",
+        "target":  "vendor/zlib/uncompr.c",
+        "sha256":  "7497CF3AC50BCF51F110EA38F6B1DD2671A311190E646DB2D2FCBD9B329F7C9F"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/zutil.c",
+        "target":  "vendor/zlib/zutil.c",
+        "sha256":  "909F8DE9A588DE8FE8F227D43A87A5048642DDB387053737150719CBEA907392"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/crc32.h",
+        "target":  "vendor/zlib/crc32.h",
+        "sha256":  "C449F1E7B422D4AA1E12A194F854D87261A9D5DE6AE0790D50ED7C5F7C4726C3"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/deflate.h",
+        "target":  "vendor/zlib/deflate.h",
+        "sha256":  "90A1BFF4AE35C39718DE997052707A1AD89C0DD919E37B5A4DADA00B1F38C70C"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/inffast.h",
+        "target":  "vendor/zlib/inffast.h",
+        "sha256":  "A689D9DB478AFA4C087477BAF19EA0595D0614F67546266B0DAF99718003CB5C"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/inffixed.h",
+        "target":  "vendor/zlib/inffixed.h",
+        "sha256":  "68071EA42D0ACA859A1561A3148B0EA496FCE623772AB1595EBFF8CDCFD1D79F"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/inflate.h",
+        "target":  "vendor/zlib/inflate.h",
+        "sha256":  "BC52EEA5CCF581B87C95C0A443B9EC3AC0DF702BC13E0377BEC786418F5312E3"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/inftrees.h",
+        "target":  "vendor/zlib/inftrees.h",
+        "sha256":  "60BC885FCC1095ABC420C8960799C21BD5411E6A28B906A9AE0F85CF3CD99BBE"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/trees.h",
+        "target":  "vendor/zlib/trees.h",
+        "sha256":  "4272F38A89AC7CC668ADE59847FC1061B55C4F738D809C29CDA0949D5BB06414"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/zconf.h",
+        "target":  "vendor/zlib/zconf.h",
+        "sha256":  "D4160288EF57A34731FB2DD945A38E7CFB64E5063C89A0E17BF7AAE713592BB6"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/zconf.in.h",
+        "target":  "vendor/zlib/zconf.in.h",
+        "sha256":  "D4160288EF57A34731FB2DD945A38E7CFB64E5063C89A0E17BF7AAE713592BB6"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/zlib.h",
+        "target":  "vendor/zlib/zlib.h",
+        "sha256":  "19D0A66995AA57064007B65870E190B8016872C422131F64F43AF19982286990"
+    },
+    {
+        "source":  "_legacy/SDXF/export_sdxf/zlib/zutil.h",
+        "target":  "vendor/zlib/zutil.h",
+        "sha256":  "7927250AD51AEFCFC9D6F03BC13DBC5EB15A6568542A4DB96B858B7866F162E8"
+    }
+]

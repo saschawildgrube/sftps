@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <SftpsTestBuild>true</SftpsTestBuild>
+  </PropertyGroup>
+  <Import Project="sftps.vcxproj" />
+  <PropertyGroup>
+    <ProjectGuid>{F1DA84B7-DF98-414A-8197-C0D88CB279C2}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Remove="src\*.cpp;src\ftplib\ftplib.cpp" />
+    <ClCompile Include="src\lists.cpp;tests\core.cpp" />
+  </ItemGroup>
+</Project>

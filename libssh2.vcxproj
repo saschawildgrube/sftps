@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{AF531937-46E2-4F86-9A5E-15B2F2D088D3}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SftpsBuildRoot Condition="'$(SftpsBuildRoot)' == ''">$(MSBuildProjectDirectory)\build</SftpsBuildRoot>
+    <OutDir>$(SftpsBuildRoot)\$(Configuration)\</OutDir>
+    <IntDir>$(SftpsBuildRoot)\obj\libssh2\$(Configuration)\</IntDir>
+    <TargetName>libssh2</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)vendor\libssh2-1.11.1\include</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>LIBSSH2_WINCNG;LIBSSH2_ECDSA_WINCNG;LIBSSH2_NO_RC4;LIBSSH2_NO_3DES;_WIN32_WINNT=0x0A00;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary Condition="'$(Configuration)' == 'Debug'">MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeLibrary Condition="'$(Configuration)' != 'Debug'">MultiThreaded</RuntimeLibrary>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <Optimization Condition="'$(Configuration)' == 'Debug'">Disabled</Optimization>
+      <Optimization Condition="'$(Configuration)' != 'Debug'">MaxSpeed</Optimization>
+      <WarningLevel>Level3</WarningLevel>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="vendor\libssh2-1.11.1\src\agent.c;vendor\libssh2-1.11.1\src\bcrypt_pbkdf.c;vendor\libssh2-1.11.1\src\channel.c;vendor\libssh2-1.11.1\src\comp.c;vendor\libssh2-1.11.1\src\chacha.c;vendor\libssh2-1.11.1\src\cipher-chachapoly.c;vendor\libssh2-1.11.1\src\crypt.c;vendor\libssh2-1.11.1\src\crypto.c;vendor\libssh2-1.11.1\src\global.c;vendor\libssh2-1.11.1\src\hostkey.c;vendor\libssh2-1.11.1\src\keepalive.c;vendor\libssh2-1.11.1\src\kex.c;vendor\libssh2-1.11.1\src\knownhost.c;vendor\libssh2-1.11.1\src\mac.c;vendor\libssh2-1.11.1\src\misc.c;vendor\libssh2-1.11.1\src\packet.c;vendor\libssh2-1.11.1\src\pem.c;vendor\libssh2-1.11.1\src\poly1305.c;vendor\libssh2-1.11.1\src\publickey.c;vendor\libssh2-1.11.1\src\scp.c;vendor\libssh2-1.11.1\src\session.c;vendor\libssh2-1.11.1\src\sftp.c;vendor\libssh2-1.11.1\src\transport.c;vendor\libssh2-1.11.1\src\userauth.c;vendor\libssh2-1.11.1\src\userauth_kbd_packet.c;vendor\libssh2-1.11.1\src\version.c" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

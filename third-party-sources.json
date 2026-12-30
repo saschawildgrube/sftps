@@ -1,0 +1,11 @@
+{
+  "libssh2": {
+    "version": "1.11.1",
+    "source": "https://libssh2.org/download/libssh2-1.11.1.zip",
+    "archive_sha256": "1452bed856eb7f82d6e18db481f34dc18c435dd77d56f884725f72fc3757f30a",
+    "directory": "vendor/libssh2-1.11.1",
+    "license": "BSD-3-Clause",
+    "license_file": "vendor/libssh2-1.11.1/COPYING",
+    "backend": "Windows CNG, ECDSA enabled (Windows 10+)"
+  }
+}
