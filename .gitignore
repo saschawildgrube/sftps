@@ -40,3 +40,6 @@ ipch/
 # Windows Explorer metadata
 Thumbs.db
 Desktop.ini
+
+#Project Specific
+/test/
