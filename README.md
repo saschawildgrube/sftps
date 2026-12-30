@@ -2,8 +2,7 @@
 
 Self-contained Win32 console build of Savvy FTP Synchronizer, migrated from
 Visual C++ 6. Version 3.2 adds native SSH/SFTP using libssh2 and Windows CNG.
-It requires Windows 10 or later. No WinSCP installation or additional runtime
-DLLs are needed. Everything under `../_legacy` remains an unchanged reference.
+It requires Windows 10 or later.
 
 ## SFTP first, FTP fallback
 
