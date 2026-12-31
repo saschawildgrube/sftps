@@ -129,6 +129,26 @@ bool g_errors_encountered = false;
  */
 
 /*******************************************************************************************/
+const char *get_build_timestamp()
+{
+  static char timestamp[17];
+  const char *months = "JanFebMarAprMayJunJulAugSepOctNovDec";
+  int month = 1;
+
+  while (month < 12)
+  {
+    if (strncmp(__DATE__, months + (month - 1) * 3, 3) == 0)
+    {
+      break;
+    }
+    ++month;
+  }
+
+  sprintf_s(timestamp, "%.4s-%02d-%02d %.5s",
+    __DATE__ + 7, month, atoi(__DATE__ + 4), __TIME__);
+  return timestamp;
+}
+
 int main (int argc, char **argv)
 {
   DWORD    dwTime = GetTickCount();
@@ -143,7 +163,7 @@ int main (int argc, char **argv)
   //###
   try
   {
-    printf (MESS_START, "K", PROGRAM_NAME, PROGRAM_VERSION, PROGRAM_RELEASE, COMPILE_DATE, FTP_VERSION);      //#65#75
+    printf (MESS_START, "K", PROGRAM_NAME, PROGRAM_VERSION, PROGRAM_RELEASE, get_build_timestamp());
 
     #ifdef SET_CONTROL_HANDLER
         SetConsoleCtrlHandler
@@ -209,7 +229,7 @@ int main (int argc, char **argv)
     CHost source_host (cfg->s_params.source, "source");                                                       //#87.3
     if (!source_host.m_ok)
     {
-      printf("ERemote connection failed; synchronization stopped.");
+      printf("EConnection failed; synchronization stopped.");
       g_errors_encountered = true;
       break;
     }
@@ -218,7 +238,7 @@ int main (int argc, char **argv)
     CHost target_host (cfg->s_params.target, "target");                                                       //#87.3
     if (!target_host.m_ok)
     {
-      printf("ERemote connection failed; synchronization stopped.");
+      printf("EConnection failed; synchronization stopped.");
       g_errors_encountered = true;
       break;
     }
@@ -338,7 +358,7 @@ int main (int argc, char **argv)
       CHost target_host (cfg->s_params.target, "target");                                                    //#87.3
     if (!target_host.m_ok)
     {
-      printf("ERemote connection failed; synchronization stopped.");
+      printf("EConnection failed; synchronization stopped.");
       g_errors_encountered = true;
       break;
     }

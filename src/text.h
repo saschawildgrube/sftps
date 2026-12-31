@@ -25,7 +25,7 @@
 #ifndef    h_text
 #define    h_text
 
-#define COMPILE_DATE    __DATE__
+const char *get_build_timestamp();
 #define NEW_SUFFIX      "_+new+_"
 /*
 *  The first char in following messages will not printed, but serves as
@@ -45,7 +45,7 @@
 *                ~  on 2nd position: print on same line on console (ignored on logfile)
 */
 
-#define MESS_START             "%s%s %s.%d, built %s, FTPLIB Version %d\n" // 1st param log code              //#75
+#define MESS_START             "%s%s %s.%d, built %s\n" // 1st param log code
 #define MESS_LOGFILE           "KLogfile %s is used"
 #define MESS_LOG_STOP          "Logging suspended due to maximum of %d lines exceeded\n"  //no type char!     //#73.1
 #define MESS_LOG_RESUMED       "CLogging resumed..."                          // C goes only to logfile       //#73.1

@@ -208,7 +208,7 @@ CConfig::CConfig (char **p_argv)
       g_logfile->SeekToEnd ();
     }
 
-    LOG_printf( MESS_START, "L", PROGRAM_NAME, PROGRAM_VERSION, RELEASE, COMPILE_DATE, FTP_VERSION);          //#65#75
+    LOG_printf( MESS_START, "L", PROGRAM_NAME, PROGRAM_VERSION, RELEASE, get_build_timestamp());
     LOG_printf( MESS_LOGFILE, s_params.settings.logfile);
 
     if ( s_params.settings.pause )  atexit (prompt);
@@ -513,7 +513,6 @@ void CConfig::parse_config_file(char *config_file, char *config_file2)          
 /********************************************************************/
 void print_usage ()   // not redirected
 {
-  //O printf (MESS_START, "\n", PROGRAM_NAME, PROGRAM_VERSION, RELEASE, COMPILE_DATE, PROGRAM_COPYRIGHT);
 
   printf ("\nUsage (for upload):\n"
           "sftps config=<configfile>\n"

@@ -423,54 +423,55 @@ CHost::CHost (TAddress& p_address, char* p_type)                                
     ///end-trying                                                                                             //#89.1-end
 
 
-    // 2nd check if directory exists (if drive connected)...                                                  //#88-begin
-    static BOOLEAN first_time = true;     // this part should be passed only one
-    if ( ! first_time ) return;
-    first_time = false;
-
-    char buffer [MAX_PATH+1];
-    GetTempPath (MAX_PATH, buffer);
-
-    TConfig *cfg = CConfig::getConfig ();
-    CString testfile_target = (CString)m_address.rootdir + "/" + (TESTFILE + CConfig::m_mutex);
-    printf (MESS_TESTFILE, "target", testfile_target);
-
-    ///loop over n trials...
-    try_count = 0;
-
-    while ( try_count < TRY_COUNT )
+    // Reading a local source must not require write access. Dry runs must
+    // also leave the destination untouched.
+    if (strcmp(p_type, "target") != 0)
     {
-      DeleteFile( testfile_target);
+      return;
+    }
 
-      try
+    if (cfg->settings.checkonly)
+    {
+      return;
+    }
+
+    // CREATE_NEW protects existing files; delete-on-close cleans up the probe.
+    DWORD error = ERROR_SUCCESS;
+    CString testfile_target;
+
+    for (try_count = 0; try_count < TRY_COUNT; ++try_count)
+    {
+      CString filename;
+      filename.Format("/---testfile---%lu-%lu-%d.tmp",
+        GetCurrentProcessId(), GetTickCount(), try_count);
+      testfile_target = CString(m_address.rootdir) + filename;
+      printf(MESS_TESTFILE, "target", (LPCTSTR)testfile_target);
+
+      HANDLE file = CreateFile(testfile_target, GENERIC_WRITE | DELETE, 0,
+        NULL, CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE,
+        NULL);
+
+      if (file != INVALID_HANDLE_VALUE)
       {
-        CStdioFile tf((LPCTSTR)testfile_target, CFile::modeCreate);
-        tf.Close();
-        DeleteFile( testfile_target);
-        break;
+        CloseHandle(file);
+        return;
       }
-      catch (...)
+
+      error = GetLastError();
+      if (try_count + 1 < TRY_COUNT)
       {
-        ++try_count;
-        Sleep( TRY_PAUSE * 1000);
+        Sleep(TRY_PAUSE * 1000);
       }
+    }
 
-      if ( try_count == TRY_COUNT )                 // failed
-      {
-        printf( MESS_ERROR_REMOTE_TESTFILE, try_count);
-        g_errors_encountered = true;
-        throw 1;
-      }//end-if tries failed
-    }//end-while try-loop                                                                                                              //#88-end
-                         //static char charbuffer[300];
-                                    /******************
-                                    if ( try_count == 0 )
-                                      strcpy( charbuffer, "# ");
-                                    else
-                                      sprintf( charbuffer, " after %d trials", try_count);
-
-                                    printf(MESS_CONNECT, p_type, m_address.rootdir, charbuffer);
-                                    *******************/
+    char message[512] = {0};
+    FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+      NULL, error, 0, message, sizeof(message), NULL);
+    printf(MESS_ERROR_REMOTE_TESTFILE, try_count);
+    printf("ELocal target write check failed: %s; Windows error %lu: %s",
+      (LPCTSTR)testfile_target, error, message);
+    m_ok = false;
+    g_errors_encountered = true;
   }//end-local host
 }//end constructor CHost
 
