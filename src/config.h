@@ -127,7 +127,7 @@ typedef struct
   char *password;          //  The password of the source FTP server
   char *rootdir;           //  The source root folder
 
-  long protocol;          // 0/1=auto (SFTP first), 2=SFTP only, 3=FTP only
+  long protocol;          // 0/2=SFTP only (default), 1=auto (SFTP first), 3=FTP only
   long sftpport;          // 0=22; separate from the legacy FTP port
   char *hostkey;          // verified SHA256:base64 fingerprint
   char *knownhosts;       // OpenSSH known_hosts file

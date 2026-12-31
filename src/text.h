@@ -45,7 +45,7 @@
 *                ~  on 2nd position: print on same line on console (ignored on logfile)
 */
 
-#define MESS_START             "%s%s %s.%d, build %s, FTPLIB Version %d\n" // 1st param log code              //#75
+#define MESS_START             "%s%s %s.%d, built %s, FTPLIB Version %d\n" // 1st param log code              //#75
 #define MESS_LOGFILE           "KLogfile %s is used"
 #define MESS_LOG_STOP          "Logging suspended due to maximum of %d lines exceeded\n"  //no type char!     //#73.1
 #define MESS_LOG_RESUMED       "CLogging resumed..."                          // C goes only to logfile       //#73.1
@@ -142,7 +142,7 @@
 #define MESS_TERM_ERRORS       "E%s %s.%d terminated with errors\n"
 #define MESS_TERM_XFER_ERRORS  "E%s %s.%d terminated with %d transfer errors\n"
 #define MESS_TERM_LINE         "I\n============================================================="
-#define MESS_TERM_SUCCESS      "I%s %s.%d terminated without errors\n"                                        //#85
+#define MESS_TERM_SUCCESS      "I%s %s.%d terminated successfully\n"                                        //#85
 
 #define MESS_THREADS_USED      "CThreads used: %d"
 #define MESS_TIME_DIFF         "Cdifference is %s"
@@ -171,8 +171,8 @@
 #define MESS_SKIPPED           "ITransfer of %s skipped because another SFTPS instance is just transferring it."
 
 // messages outside logfile:
-#define MESS_REPORT_OK                    "Logfile sent to webspace\n"
-#define MESS_REPORT_ERROR                 "Logfile could not be sent to webspace\n"
+#define MESS_REPORT_OK                    "Logfile sent to webservice\n"
+#define MESS_REPORT_ERROR                 "Logfile could not be sent to webservice\n"
 #define MESS_REPORT_TIME_START            "RTIME_START=%s"
 #define MESS_REPORT_TIME_END              "RTIME_END=%s"
 #define MESS_REPORT_xfer_errors           "RERRORS=%d"

@@ -311,7 +311,7 @@ CConfig::CConfig (char **p_argv)
     {
       printf ("Csource_ftpserver=%s",   s_params.source.ftpserver);
       printf ("Csource_port=%d",        s_params.source.port);
-      printf ("Csource_protocol=%s", s_params.source.protocol == 3 ? "ftp" : s_params.source.protocol == 2 ? "sftp" : "auto");
+      printf ("Csource_protocol=%s", s_params.source.protocol == 3 ? "ftp" : s_params.source.protocol == 1 ? "auto" : "sftp");
       printf ("Csource_sftpport=%ld", s_params.source.sftpport ? s_params.source.sftpport : 22);
       printf ("Csource_user=%s",        s_params.source.user);
       printf ("Csource_password=%s",    PASSMASK);               //s_params.source.password);
@@ -322,7 +322,7 @@ CConfig::CConfig (char **p_argv)
     {
       printf ("Ctarget_ftpserver=%s",   s_params.target.ftpserver);
       printf ("Ctarget_port=%d",        s_params.target.port);
-      printf ("Ctarget_protocol=%s", s_params.target.protocol == 3 ? "ftp" : s_params.target.protocol == 2 ? "sftp" : "auto");
+      printf ("Ctarget_protocol=%s", s_params.target.protocol == 3 ? "ftp" : s_params.target.protocol == 1 ? "auto" : "sftp");
       printf ("Ctarget_sftpport=%ld", s_params.target.sftpport ? s_params.target.sftpport : 22);
       printf ("Ctarget_user=%s",        s_params.target.user);
       printf ("Ctarget_password=%s",    PASSMASK);               //s_params.target.password);
@@ -558,13 +558,13 @@ void print_help ()   // not redirected
     //O " verbose         more messages                                                            \n"
     "                                                                \n"
     "Remote options (in [source] or [target]):\n"
-    " protocol=       auto | sftp | ftp (default: auto, SFTP first)\n"
+    " protocol=       auto | sftp | ftp (default: sftp; auto allows FTP fallback)\n"
     " sftpport=       SSH/SFTP port (default 22); port= is FTP (default 21)\n"
     " hostkey=        verified SHA256:base64 host-key fingerprint (quote the value)\n"
     " knownhosts=     optional explicit OpenSSH known_hosts file\n"
     " privatekey=     optional RSA/ECDSA private key file; otherwise use password\n"
     " keypassphrase=  optional private-key passphrase\n"
-    " Without hostkey/knownhosts: prompt for Yes once, then use <config basename>.key.\n"
+    " Without hostkey/knownhosts: prompt for Yes within 20 seconds, then use <config basename>.key.\n"
     " Auto falls back to unencrypted FTP on endpoint, authentication or subsystem failure.\n"
     " Host-key and SSH handshake failures stop without FTP fallback.\n"
     "[source] \n"

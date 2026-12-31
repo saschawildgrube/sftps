@@ -1,13 +1,14 @@
-# SFTPS 3.2.0
+# SFTPS 4.0.0
 
 Self-contained Win32 console build of Savvy FTP Synchronizer, migrated from
-Visual C++ 6. Version 3.2 adds native SSH/SFTP using libssh2 and Windows CNG.
+Visual C++ 6. Version 4.0 defaults to native SSH/SFTP using libssh2 and Windows CNG.
 It requires Windows 10 or later. No WinSCP installation or additional runtime
 DLLs are needed. Everything under `../_legacy` remains an unchanged reference.
 
-## SFTP first, FTP fallback
+## SFTP by default, optional FTP fallback
 
-Existing remote configurations default to `protocol=auto`:
+Remote configurations default to `protocol=sftp`, with no FTP fallback.
+Set `protocol=ftp` to enforce FTP, or explicitly set `protocol=auto` for:
 
 1. Try SFTP on TCP port 22, verifying the server host key before authentication.
 2. If the SFTP TCP endpoint is unavailable, authentication fails, or the SFTP subsystem
@@ -29,7 +30,7 @@ Failed SSH connections are shut down before cleanup to avoid waiting for a
 stalled server before opening FTP.
 
 Existing configuration files need no new settings. `protocol`, `sftpport` and
-`hostkey` are optional; the defaults remain SFTP-first and SFTP port 22.
+`hostkey` are optional; the defaults are SFTP-only and SFTP port 22.
 Run `sftps.exe -config=update.cfg` as before.
 
 When no explicit `hostkey` or `knownhosts` setting is present:
@@ -39,7 +40,8 @@ When no explicit `hostkey` or `knownhosts` setting is present:
   stops without prompting, overwriting the file, or falling back to FTP.
 - If it does not exist, display the endpoint and SHA256 fingerprint and ask
   for the exact response `Yes`. Compare it with an administrator or already
-  trusted client. `No`, lowercase `yes`, an empty answer or end-of-input cancels.
+  trusted client. Enter `Yes` within 20 seconds. Timeout, `No`, lowercase `yes`,
+  an empty answer or end-of-input cancels without authentication or FTP fallback.
 - After `Yes`, atomically create `update.key` beside `update.cfg`, then
   continue connecting. Later runs and worker sessions reuse the saved trust.
   The file contains the endpoint and fingerprint, never passwords or private
@@ -64,7 +66,7 @@ an Ed25519 fingerprint from WinSCP is a different key and will not match.
 | Remote setting | Meaning |
 | --- | --- |
 | `ftpserver` | Existing hostname; no `sftp://` or `ftp://` prefix |
-| `protocol` | `auto` (default), `sftp`, or `ftp` |
+| `protocol` | `sftp` (default), `auto` (allows FTP fallback), or `ftp` (FTP only) |
 | `port` | FTP port, default 21; legacy `hostname:port` overrides this |
 | `sftpport` | Separate SFTP port, default 22 |
 | `user`, `password` | Existing login, also used for SFTP password authentication |
@@ -89,6 +91,11 @@ represented, or exceeds the legacy 256-byte filename limit, causes listing to
 fail instead of silently substituting characters. Symlinks and special files
 are skipped. FTP retains its existing filename handling.
 
+When webservice reporting is configured (`logurl`, `logfile`, `logpostparam`),
+successful and failed runs both send the completed result log. Connection,
+authentication, host-key and trust-timeout failures include an error status and
+the final statistics before upload; they retain a nonzero process exit code.
+
 ## Build
 
 Install Visual Studio Build Tools with MSVC x86/x64, C++ MFC/ATL and a Windows
@@ -108,7 +115,7 @@ Compiler debug information is embedded in objects to avoid compiler PDB locks.
 
 For cloud-drive output locks, pass `/p:SftpsBuildRoot=C:/path/to/build` when
 invoking MSBuild. This relocates both intermediate and final outputs for the
-application and libssh2. The delivered 3.2 package is under `build/sftps-3.2.0`.
+application and libssh2.
 
 ## Tests
 
@@ -126,12 +133,14 @@ server rejection, an SSH greeting on the FTP port and closure without a
 greeting, checking both console and log files.
 
 The integration suite creates isolated localhost SFTP and FTP servers, fresh
-keys, credentials and temporary directories. It verifies SFTP-first upload,
+keys, credentials and temporary directories. A local HTTP receiver on port 80
+(which must be available) verifies that each successful and failed run uploads
+its complete result log exactly once. It verifies SFTP-first upload,
 download, nested directories, empty and multi-megabyte files, accented names,
 overwrites/renames/deletions, known_hosts and pin verification, rejected keys
 before authentication, authentication fallback and credentials rejected by both protocols, RSA private keys,
 encrypted keys, FTP fallback and explicit protocol modes. First-use tests cover
-unchanged configs, exact acceptance, refusal/EOF before authentication, saved-key
+unchanged configs, exact acceptance, refusal/EOF and 20-second timeout before authentication, saved-key
 reuse, changed server keys, corrupt files and explicit hostkey precedence. It never uses an
 existing user configuration or contacts a real server. Temporary logs are kept
 for inspection. Python and its dependencies are test tools only, not runtime

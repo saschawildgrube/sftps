@@ -133,11 +133,12 @@ int main (int argc, char **argv)
 {
   DWORD    dwTime = GetTickCount();
   CTime    time   = CTime::GetCurrentTime();
-  CConfig *cfg;
+  CConfig *cfg = NULL;
   bool     uptodate_1 = false;
 
   #define printf LOG_printf      // from config.h from log.h                                                  #65
   LOG_set_printf (stdlog);         // redirection of all printf (except those in ftplib)                      #65
+  g_TIME_START = time.Format("%Y-%m-%d %H:%M:%S");
 
   //###
   try
@@ -157,7 +158,24 @@ int main (int argc, char **argv)
 
     cfg = new CConfig( argv);
 
-    if ( ! cfg->m_ok )  return 1;
+    if (!cfg->m_ok)
+    {
+      if (!CConfig::s_params.settings.logurl)
+      {
+        delete cfg;
+        return 1;
+      }
+    }
+
+    // Every configured run reaches the common result log and webservice upload.
+    do
+    {
+    if (!cfg->m_ok)
+    {
+      g_errors_encountered = true;
+      g_STATUS = "NOTRUN";
+      break;
+    }
 
     CTime time   = CTime::GetCurrentTime();
     g_TIME_START = time.Format("%Y-%m-%d %H:%M:%S");
@@ -192,7 +210,8 @@ int main (int argc, char **argv)
     if (!source_host.m_ok)
     {
       printf("ERemote connection failed; synchronization stopped.");
-      return 1;
+      g_errors_encountered = true;
+      break;
     }
     g_try_routine = "main after 1.2.1";
 
@@ -200,7 +219,8 @@ int main (int argc, char **argv)
     if (!target_host.m_ok)
     {
       printf("ERemote connection failed; synchronization stopped.");
-      return 1;
+      g_errors_encountered = true;
+      break;
     }
     g_try_routine = "main after 1.2.2";
 
@@ -319,7 +339,8 @@ int main (int argc, char **argv)
     if (!target_host.m_ok)
     {
       printf("ERemote connection failed; synchronization stopped.");
-      return 1;
+      g_errors_encountered = true;
+      break;
     }
       printf (MESS_GEN_FLIST, "2nd (the real) target");
 
@@ -393,6 +414,8 @@ int main (int argc, char **argv)
     }//end-statusfile -- section B
 
     g_try_routine = "main before end-try";
+    }
+    while (false);
   }//end-try
                        //###try{}
   ///////////// Error handling //////////////////////////////////////////////
@@ -427,8 +450,8 @@ int main (int argc, char **argv)
   catch (CMemBreak)    // defined in config.h
   {
     printf( MESS_JOB_RESTARTED, cfg->s_params.settings.config);                                               //#80
-    //g_STATUS = "BREAK";  // by another process   -- not meaningful
-    return 1;
+    g_STATUS = "BREAK";
+    g_errors_encountered = true;
   }
   catch (...)
   {
@@ -443,7 +466,17 @@ int main (int argc, char **argv)
   try                                                                                                         //#46
   {
     LOG_resume_printf();   // eventually log is suspending due to maxlines
-    if ( strcmp( g_STATUS, "") == 0 ) g_STATUS = ( ! g_errors_encountered ) ? "OK" : "RUN";
+    if (g_errors_encountered)
+    {
+      if (g_xfer_errors == 0)
+      {
+        g_xfer_errors = 1;
+      }
+    }
+    if (g_STATUS.IsEmpty())
+    {
+      g_STATUS = g_xfer_errors > 0 ? "ERROR" : "OK";
+    }
 
     if ( strcmp(g_STATUS, "OK") == 0 && g_FILES_SKIPPED + g_FILES_COPIED + g_FILES_DELETED +
                                         g_FOLDERS_CREATED + g_FOLDERS_REMOVED == 0 )
@@ -490,16 +523,21 @@ int main (int argc, char **argv)
     printf (NULL); // close log file
     #undef printf
 
-    if ( cfg->s_params.settings.logfile && cfg->s_params.settings.logurl && strcmp(g_STATUS, "BREAK") != 0 )
+    if (CConfig::s_params.settings.logurl)
     {
-      if ( report( cfg->s_params.settings.logurl
-        , cfg->s_params.settings.logfile
-        , cfg->s_params.settings.logpostparam
-        , 0 //dummy, obsolete: cfg->s_params.settings.logproto
-        ) )
-        printf(MESS_REPORT_OK);
-      else
-        printf(MESS_REPORT_ERROR);
+      if (CConfig::s_params.settings.logfile)
+      {
+        if (report(CConfig::s_params.settings.logurl,
+                   CConfig::s_params.settings.logfile,
+                   CConfig::s_params.settings.logpostparam, 0))
+        {
+          printf(MESS_REPORT_OK);
+        }
+        else
+        {
+          printf(MESS_REPORT_ERROR);
+        }
+      }
     }
     delete cfg;
     if (g_errors_encountered)

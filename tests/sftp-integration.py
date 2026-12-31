@@ -6,6 +6,7 @@ No external server, existing user configuration, or real credential is used.
 """
 import base64
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import logging
 import os
 from pathlib import Path
@@ -29,6 +30,19 @@ HOST_KEY = paramiko.ECDSAKey.generate()
 USER_KEY = paramiko.RSAKey.generate(2048)
 FINGERPRINT = "SHA256:" + base64.b64encode(hashlib.sha256(HOST_KEY.asbytes()).digest()).decode().rstrip("=")
 AUTH_ATTEMPTS = []
+REPORTS = {}
+
+
+class LogReceiver(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        REPORTS.setdefault(self.path, []).append(body)
+        self.send_response(200)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, format, *args):
+        pass
 
 
 class Authentication(paramiko.ServerInterface):
@@ -165,7 +179,7 @@ def start_sftp(root, requested_port=0, startup_delay=0, reject_subsystem=False, 
 
 def config_run(name, local, *, download=False, protocol="auto", port=22,
                ftp_port=21, pin=FINGERPRINT, password="test-password", extra="", success=True,
-               remote_dir="/remote", user_input=b""):
+               remote_dir="/remote", user_input=b"", hold_input=False, expected_status=None):
     config = ROOT / (name + ".cfg")
     log = ROOT / (name + ".log")
     remote = f'''ftpserver=127.0.0.1
@@ -185,6 +199,8 @@ rootdir={remote_dir}
     target = f'rootdir="{local}"\n' if download else remote
     config.write_text(f'''[settings]
 logfile="{log}"
+logurl="http://127.0.0.1/{name}"
+logpostparam=result
 loglevel=verbose
 threads=3
 mode=sync
@@ -193,14 +209,38 @@ mode=sync
 [target]
 {target}
 ''', encoding="ascii")
-    process = subprocess.run([str(EXE), "-config=" + str(config)], cwd=ROOT,
-                             input=user_input, capture_output=True, timeout=90)
-    output = process.stdout.decode(errors="replace") + process.stderr.decode(errors="replace")
+    command = [str(EXE), "-config=" + str(config)]
+    if hold_input:
+        # File-backed output cannot fill a pipe while we keep stdin open.
+        with tempfile.TemporaryFile() as stdout_file, tempfile.TemporaryFile() as stderr_file:
+            with subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE,
+                                  stdout=stdout_file, stderr=stderr_file) as process:
+                if user_input:
+                    process.stdin.write(user_input)
+                    process.stdin.flush()
+                started = time.monotonic()
+                process.wait(timeout=30)
+                elapsed = time.monotonic() - started
+                stdout_file.seek(0)
+                stderr_file.seek(0)
+                stdout, stderr = stdout_file.read(), stderr_file.read()
+                assert 19 <= elapsed < 28, f"Trust deadline took {elapsed:.1f}s, exit {process.returncode}: {stdout!r} {stderr!r}"
+    else:
+        process = subprocess.run(command, cwd=ROOT, input=user_input,
+                                 capture_output=True, timeout=90)
+        stdout, stderr = process.stdout, process.stderr
+    output = stdout.decode(errors="replace") + stderr.decode(errors="replace")
     (ROOT / (name + ".stdout")).write_text(output, encoding="utf-8")
     if success != (process.returncode == 0):
         raise AssertionError(f"{name}: exit {process.returncode}\n{output}")
     if password in output:
         raise AssertionError("Password leaked into output")
+    reports = REPORTS.pop("/" + name, [])
+    assert len(reports) == 1, f"{name}: expected one webservice result log, got {len(reports)}"
+    assert log.read_bytes() in reports[0], f"{name}: uploaded log is incomplete"
+    status = expected_status or ("OK" if success else "ERROR")
+    assert ("*STATUS=" + status).encode() in reports[0], f"{name}: incorrect reported result"
+    assert b"*TIME_END=" in reports[0], f"{name}: missing final summary"
     return output
 
 
@@ -210,6 +250,9 @@ def files(root):
 
 def main():
     global HOST_KEY
+    # The legacy HTTP reporter uses the standard HTTP port.
+    receiver = ThreadingHTTPServer(("127.0.0.1", 80), LogReceiver)
+    threading.Thread(target=receiver.serve_forever, daemon=True).start()
     server_root = ROOT / "server"
     remote = server_root / "remote"
     remote.mkdir(parents=True)
@@ -277,6 +320,10 @@ def main():
                     output = config_run("subsystem-sftp-only", startup_source, port=startup_listener.getsockname()[1],
                                         ftp_port=ftp_port, protocol="sftp", success=False)
                     assert "FTP control endpoint" not in output
+                if reject or delay > 5:
+                    output = config_run(label + "-default", startup_source, port=startup_listener.getsockname()[1],
+                                        ftp_port=ftp_port, protocol=None, success=False)
+                    assert "falling back" not in output and "FTP connected" not in output
                 print(f"PASS: {label}", flush=True)
             finally:
                 startup_listener.close()
@@ -295,6 +342,9 @@ def main():
             output = config_run("auth-sftp-only", startup_source, port=auth_listener.getsockname()[1],
                                 ftp_port=ftp_port, protocol="sftp", success=False)
             assert "falling back" not in output
+            output = config_run("auth-default", startup_source, port=auth_listener.getsockname()[1],
+                                ftp_port=ftp_port, protocol=None, success=False)
+            assert "falling back" not in output and "FTP connected" not in output
             print("PASS: immediate authentication fallback transfers files; SFTP-only stops", flush=True)
         finally:
             auth_listener.close()
@@ -329,6 +379,16 @@ def main():
             assert not (ROOT / (name + ".key")).exists()
             assert len(AUTH_ATTEMPTS) == before
         print("PASS: rejection, lowercase yes, empty input and EOF never authenticate or save trust", flush=True)
+
+        for name, answer in (("trust-timeout", b""), ("trust-partial-timeout", b"Yes")):
+            before = len(AUTH_ATTEMPTS)
+            output = config_run(name, source, port=port, ftp_port=ftp_port, pin=None,
+                                user_input=answer, hold_input=True, success=False)
+            assert "timed out after 20 seconds" in output
+            assert "falling back" not in output and "FTP connected" not in output
+            assert not (ROOT / (name + ".key")).exists()
+            assert len(AUTH_ATTEMPTS) == before
+        print("PASS: silent and partial trust input expire without authentication, saved key or FTP fallback", flush=True)
 
         output = config_run("trust-yes", source, port=port, pin=None, user_input=b"Yes\n")
         saved_path = ROOT / "trust-yes.key"
@@ -406,7 +466,7 @@ def main():
         print("PASS: unknown key stops; credentials rejected by both protocols return failure", flush=True)
 
         output = config_run("missing-directory", source, port=port,
-                            remote_dir="/missing", success=False)
+                            remote_dir="/missing", success=False, expected_status="NOTRUN")
         assert "root directory" in output
         print("PASS: inaccessible SFTP root returns a failing process exit code", flush=True)
 
@@ -435,14 +495,24 @@ def main():
             output = config_run("sftp-only", source, protocol="sftp", port=unavailable_port,
                                 ftp_port=ftp_port, success=False)
             assert "falling back" not in output and "FTP connected" not in output
+            output = config_run("default-sftp-only", source, protocol=None, port=unavailable_port,
+                                ftp_port=ftp_port, success=False)
+            assert "falling back" not in output and "FTP connected" not in output
+            config_run("source-connection-failed", source, download=True, protocol=None,
+                       port=unavailable_port, ftp_port=ftp_port, success=False)
         output = config_run("ftp-only", source, protocol="ftp", port=port, ftp_port=ftp_port)
         assert "Trying SFTP" not in output and "FTP connected" in output
+        config_run("invalid-config", source, port=port, remote_dir="relative",
+                   success=False, expected_status="NOTRUN")
         print("PASS: FTP fallback, SFTP-only failure and explicit FTP-only mode", flush=True)
+        print("PASS: every successful and failed run uploads its complete final result log exactly once", flush=True)
     finally:
         listener.close()
         for transport in transports:
             transport.close()
         ftp.close_all()
+        receiver.shutdown()
+        receiver.server_close()
         print(f"Test data and logs: {ROOT}", flush=True)
 
 

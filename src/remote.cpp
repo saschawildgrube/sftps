@@ -16,6 +16,117 @@ extern int LOG_printf(const char *, ...);
 extern bool g_interrupt;
 static int sshInitialization = -1;
 
+// Poll input without a blocking line read: even an unfinished answer must expire.
+static bool ReadTrustAnswer(char *answer, size_t capacity)
+{
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD mode = 0;
+    bool console = GetConsoleMode(input, &mode) != FALSE;
+    DWORD type = GetFileType(input);
+    ULONGLONG deadline = GetTickCount64() + 20000;
+    size_t length = 0;
+
+    while (GetTickCount64() < deadline)
+    {
+        if (g_interrupt)
+        {
+            return false;
+        }
+        char character = 0;
+        DWORD count = 0;
+        if (console)
+        {
+            if (WaitForSingleObject(input, 25) != WAIT_OBJECT_0)
+            {
+                continue;
+            }
+            INPUT_RECORD record = {};
+            if (!ReadConsoleInputA(input, &record, 1, &count))
+            {
+                return false;
+            }
+            if (record.EventType != KEY_EVENT)
+            {
+                continue;
+            }
+            if (!record.Event.KeyEvent.bKeyDown)
+            {
+                continue;
+            }
+            character = record.Event.KeyEvent.uChar.AsciiChar;
+            if (!character)
+            {
+                continue;
+            }
+            if (character == '\b')
+            {
+                if (length)
+                {
+                    --length;
+                    fputs("\b \b", stdout);
+                    fflush(stdout);
+                }
+                continue;
+            }
+            putchar(character);
+            fflush(stdout);
+        }
+        else
+        {
+            if (type == FILE_TYPE_PIPE)
+            {
+                DWORD available = 0;
+                if (!PeekNamedPipe(input, NULL, 0, NULL, &available, NULL))
+                {
+                    return false;
+                }
+                if (!available)
+                {
+                    Sleep(25);
+                    continue;
+                }
+            }
+            else if (type != FILE_TYPE_DISK)
+            {
+                return false;
+            }
+            if (!ReadFile(input, &character, 1, &count, NULL))
+            {
+                return false;
+            }
+            if (!count)
+            {
+                return false;
+            }
+        }
+
+        if (GetTickCount64() >= deadline)
+        {
+            break;
+        }
+        if (!character)
+        {
+            return false;
+        }
+        if (character == '\r')
+        {
+            character = '\n';
+        }
+        if (character == '\n')
+        {
+            answer[length] = 0;
+            return true;
+        }
+        if (length + 1 >= capacity)
+        {
+            return false;
+        }
+        answer[length++] = character;
+    }
+    LOG_printf("EHost key confirmation timed out after 20 seconds; connection cancelled.");
+    return false;
+}
+
 struct RemoteSession
 {
     netbuf *ftp = NULL;
@@ -294,10 +405,10 @@ static bool VerifySavedHost(RemoteSession *session, const RemoteSettings &settin
     LOG_printf("KSFTP first connection to %s:%d", host, port);
     LOG_printf("KServer fingerprint: %s", fingerprint);
     LOG_printf("KCheck this fingerprint with your server administrator or an already trusted client.");
-    LOG_printf("KType exactly Yes to trust this server and save its key to %s; anything else cancels:", path);
+    LOG_printf("KType exactly Yes within 20 seconds to trust this server and save its key to %s; anything else cancels:", path);
     fflush(stdout);
     char answer[16] = {};
-    if (!fgets(answer, sizeof(answer), stdin))
+    if (!ReadTrustAnswer(answer, sizeof(answer)))
     {
         LocalFailure(session, "host key was not accepted (no input); connection cancelled");
         return false;
@@ -612,7 +723,7 @@ int RemoteConnect(const RemoteSettings &settings, RemoteSession **output)
             delete session;
             return 0;
         }
-        if (settings.protocol == RemoteSftp)
+        if (settings.protocol != RemoteAuto)
         {
             delete session;
             return 0;
