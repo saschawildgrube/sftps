@@ -31,11 +31,25 @@ USER_KEY = paramiko.RSAKey.generate(2048)
 FINGERPRINT = "SHA256:" + base64.b64encode(hashlib.sha256(HOST_KEY.asbytes()).digest()).decode().rstrip("=")
 AUTH_ATTEMPTS = []
 REPORTS = {}
+REPORT_FAILURES = {}
+REPORT_ATTEMPTS = {}
 
 
 class LogReceiver(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
+        REPORT_ATTEMPTS.setdefault(self.path, []).append(body)
+        failures = REPORT_FAILURES.get(self.path, [])
+        if failures:
+            status = failures.pop(0)
+            if status == 0:
+                self.connection.shutdown(socket.SHUT_RDWR)
+                self.connection.close()
+                return
+            self.send_response(status)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         REPORTS.setdefault(self.path, []).append(body)
         self.send_response(200)
         self.send_header("Content-Length", "0")
@@ -61,10 +75,47 @@ class Authentication(paramiko.ServerInterface):
         return paramiko.OPEN_SUCCEEDED if kind == "session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
 
 
+class FaultHandle(paramiko.SFTPHandle):
+    def __init__(self, flags, server, fault):
+        super().__init__(flags)
+        self.server = server
+        self.fault = fault
+        self.dropped = False
+
+    def interrupt(self, offset):
+        global HOST_KEY
+        if self.dropped:
+            return True
+        if offset < 32768:
+            return False
+        if self.fault.get("remaining", 0) == 0:
+            return False
+        self.fault["remaining"] -= 1
+        self.dropped = True
+        self.fault["dropped"] = self.fault.get("dropped", 0) + 1
+        if self.fault.get("change_key"):
+            HOST_KEY = self.fault["change_key"]
+        time.sleep(self.fault.get("stall", 0))
+        self.server.transport.close()
+        return True
+
+    def read(self, offset, length):
+        if self.interrupt(offset):
+            return paramiko.SFTP_FAILURE
+        return super().read(offset, length)
+
+    def write(self, offset, data):
+        if self.interrupt(offset):
+            return paramiko.SFTP_FAILURE
+        return super().write(offset, data)
+
+
 class Filesystem(paramiko.SFTPServerInterface):
-    def __init__(self, server, *, root):
+    def __init__(self, server, *, root, fault=None):
         super().__init__(server)
         self.root = root.resolve()
+        self.server = server
+        self.fault = fault
 
     def path(self, path):
         result = (self.root / path.lstrip("/")).resolve()
@@ -92,11 +143,17 @@ class Filesystem(paramiko.SFTPServerInterface):
     lstat = stat
 
     def open(self, path, flags, attr):
+        if self.fault is not None:
+            if self.fault.get("deny"):
+                if path.endswith("payload.bin"):
+                    return paramiko.SFTP_PERMISSION_DENIED
         try:
             fd = os.open(self.path(path), flags | os.O_BINARY, 0o600)
             mode = "r+b" if flags & os.O_RDWR else "wb" if flags & os.O_WRONLY else "rb"
             file = os.fdopen(fd, mode)
             handle = paramiko.SFTPHandle(flags)
+            if self.fault is not None:
+                handle = FaultHandle(flags, self.server, self.fault)
             handle.readfile = file
             handle.writefile = file
             return handle
@@ -132,7 +189,7 @@ class Filesystem(paramiko.SFTPServerInterface):
             return paramiko.SFTPServer.convert_errno(error.errno)
 
 
-def start_sftp(root, requested_port=0, startup_delay=0, reject_subsystem=False, reject_auth=False):
+def start_sftp(root, requested_port=0, startup_delay=0, reject_subsystem=False, reject_auth=False, fault=None):
     listener = socket.socket()
     listener.bind(("127.0.0.1", requested_port))
     listener.listen()
@@ -149,7 +206,7 @@ def start_sftp(root, requested_port=0, startup_delay=0, reject_subsystem=False, 
                 transport = paramiko.Transport(client)
                 transports.append(transport)
                 transport.add_server_key(HOST_KEY)
-                transport.set_subsystem_handler("sftp", paramiko.SFTPServer, Filesystem, root=root)
+                transport.set_subsystem_handler("sftp", paramiko.SFTPServer, Filesystem, root=root, fault=fault)
                 try:
                     class StartupAuthentication(Authentication):
                         def check_auth_password(self, username, password):
@@ -163,7 +220,9 @@ def start_sftp(root, requested_port=0, startup_delay=0, reject_subsystem=False, 
                             time.sleep(startup_delay)
                             return super().check_channel_subsystem_request(channel, name)
 
-                    transport.start_server(server=StartupAuthentication())
+                    server = StartupAuthentication()
+                    server.transport = transport
+                    transport.start_server(server=server)
                     while transport.is_active():
                         time.sleep(0.05)
                 except (EOFError, OSError, paramiko.SSHException):
@@ -179,7 +238,8 @@ def start_sftp(root, requested_port=0, startup_delay=0, reject_subsystem=False, 
 
 def config_run(name, local, *, download=False, protocol="auto", port=22,
                ftp_port=21, pin=FINGERPRINT, password="test-password", extra="", success=True,
-               remote_dir="/remote", user_input=b"", hold_input=False, expected_status=None):
+               remote_dir="/remote", user_input=b"", hold_input=False, expected_status=None,
+               settings="", report_success=True):
     config = ROOT / (name + ".cfg")
     log = ROOT / (name + ".log")
     remote = f'''ftpserver=127.0.0.1
@@ -204,6 +264,7 @@ logpostparam=result
 loglevel=verbose
 threads=3
 mode=sync
+{settings}
 [source]
 {source}
 [target]
@@ -236,6 +297,10 @@ mode=sync
     if password in output:
         raise AssertionError("Password leaked into output")
     reports = REPORTS.pop("/" + name, [])
+    if not report_success:
+        assert not reports, f"{name}: unexpectedly accepted a report"
+        assert "Logfile could not be sent" in output
+        return output
     assert len(reports) == 1, f"{name}: expected one webservice result log, got {len(reports)}"
     assert log.read_bytes() in reports[0], f"{name}: uploaded log is incomplete"
     status = expected_status or ("OK" if success else "ERROR")

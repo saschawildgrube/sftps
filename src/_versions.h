@@ -10,7 +10,7 @@
 :Created.   2003-05-24
 */
 #define RELEASE           0
-#define PROGRAM_VERSION   "4.0"
+#define PROGRAM_VERSION   "4.1"
 #define PROGRAM_NAME      "Savvy FTP Sync Version"
 #define PROGRAM_COPYRIGHT "2003 - Max Wildgrube"
 #define FTP_VERSION       3      // dir src/ftplib must be adapted

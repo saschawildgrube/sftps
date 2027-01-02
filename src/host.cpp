@@ -189,7 +189,12 @@ int CConnections::get_Connection (TAddress *p_address)
         p_address->protocol, p_address->port, p_address->sftpport,
         p_address->hostkey, p_address->knownhosts,
         p_address->privatekey, p_address->keypassphrase,
-        CConfig::getConfig()->settings.config
+        CConfig::getConfig()->settings.config,
+        {
+          CConfig::getConfig()->settings.retryattempts,
+          CConfig::getConfig()->settings.retrydelay,
+          CConfig::getConfig()->settings.retrymaxdelay
+        }
       };
       if (!RemoteConnect(settings, &connHandler))
       {

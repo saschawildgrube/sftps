@@ -123,6 +123,11 @@ CConfig::CConfig (char **p_argv)
     s_params.settings.logmode       = LOGMODE_replace;
     s_params.settings.logmax        = LOGMAXLINES;
 
+    s_params.settings.retryattempts = 4;
+    s_params.settings.logretryattempts = 4;
+    s_params.settings.retrydelay = 5;
+    s_params.settings.retrymaxdelay = 60;
+
     // parsing command line parameters
     int rc = parser->parse ((long *)&s_params, parser->parmjoin (p_argv), &m_string_container);
 
@@ -172,6 +177,10 @@ CConfig::CConfig (char **p_argv)
     g_file_params.settings.logmax   = s_params.settings.logmax;
     g_file_params.settings.loglevel = DEFAULT_LOGLEVEL;
     g_file_params.settings.nonansi  = DEFAULT_NONANSI;                                                        //#69.2
+    g_file_params.settings.retryattempts = s_params.settings.retryattempts;
+    g_file_params.settings.logretryattempts = s_params.settings.logretryattempts;
+    g_file_params.settings.retrydelay = s_params.settings.retrydelay;
+    g_file_params.settings.retrymaxdelay = s_params.settings.retrymaxdelay;
     g_file_params.address.port      = DEFAULT_FTP_PORT;
 
     if ( s_params.settings.config )
@@ -224,6 +233,37 @@ CConfig::CConfig (char **p_argv)
         print_usage ();
       }
       m_ok = false;
+    }
+
+    long *retryValues[] =
+    {
+      &s_params.settings.retryattempts, &s_params.settings.logretryattempts,
+      &s_params.settings.retrydelay, &s_params.settings.retrymaxdelay
+    };
+    const long retryLimits[] =
+    {
+      100, 100, 3600, 3600
+    };
+    for (int i = 0; i < 4; ++i)
+    {
+      if (*retryValues[i] < 1)
+      {
+        printf("ERetry settings must be positive (use attempts=1 to disable retries).");
+        m_ok = false;
+        *retryValues[i] = 1;
+      }
+      if (*retryValues[i] > retryLimits[i])
+      {
+        printf("ERetry settings exceed limits: 100 attempts, 3600 seconds.");
+        m_ok = false;
+        *retryValues[i] = 1;
+      }
+    }
+    if (s_params.settings.retrymaxdelay < s_params.settings.retrydelay)
+    {
+      printf("Eretrymaxdelay must be at least retrydelay.");
+      m_ok = false;
+      s_params.settings.retrydelay = 1;
     }
 
     normalize (s_params.source.rootdir, c_remove_last_slash);
@@ -303,6 +343,10 @@ CConfig::CConfig (char **p_argv)
     printf ("Cnonansi=%s",              s_params.settings.nonansi == 2 ? "warning": "error");                 //#69.2
     printf ("Cdisable=%d (1:deletions)",s_params.settings.disable);                                           //#75.2
     printf ("Cthreads=%d",              s_params.settings.threads);
+    printf ("Cretryattempts=%ld",       s_params.settings.retryattempts);
+    printf ("Clogretryattempts=%ld",    s_params.settings.logretryattempts);
+    printf ("Cretrydelay=%ld",          s_params.settings.retrydelay);
+    printf ("Cretrymaxdelay=%ld",       s_params.settings.retrymaxdelay);
     printf ("Ccheckonly=%d",            s_params.settings.checkonly);
     printf ("Cpause=%d",                s_params.settings.pause);
     //printf ("C-exclude=%s",           s_params.settings.exclude);
@@ -593,6 +637,10 @@ void print_morehelp ()   // not redirected
     " forceupload=    simualtes that target is completely empty - for debugging purposes       \n"            //#87.2
     " regist          Registers the configfile extension into the Windows Registration         \n"
     " unregist        Deregister the configfile extension from the Windows Registration        \n"
+    " retryattempts=  SFTP file attempts including first (default 4; 1 disables retries)\n"
+    " logretryattempts= Log delivery attempts including first (default 4)\n"
+    " retrydelay=     Initial retry delay in seconds (default 5)\n"
+    " retrymaxdelay=  Maximum retry delay in seconds (default 60)\n"
     " logurl=         The complete URL to a webservice which archives logfiles                 \n"            //#42
     " logpostparam=   Together with logurl: used by the web application                        \n"            //#42
     " maxlines=       Output to logfile will be suspended after maxlines lines.                \n"

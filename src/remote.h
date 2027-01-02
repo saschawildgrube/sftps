@@ -4,6 +4,7 @@
 #define _FTPLIB_NO_COMPAT
 #endif
 #include "ftplib/ftplib.h"
+#include "retry.h"
 
 enum RemoteProtocol
 {
@@ -25,6 +26,7 @@ struct RemoteSettings
     const char *privateKey;
     const char *keyPassphrase;
     const char *configFile;
+    RetryPolicy retry;
 };
 
 struct RemoteSession;

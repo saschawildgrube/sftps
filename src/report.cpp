@@ -16,183 +16,301 @@
 *-----------------------------------------------------------------------------------------------------------
 */
 
-#include <afx.h>
-#include <iostream>
-#include <stdio.h>
-#include <winsock2.h>
-#include <string.h>
+#include <windows.h>
+#include <winhttp.h>
+#include <cstdio>
+#include <cstring>
+#include <cstdarg>
+#include <new>
 #include "report.h"
-using namespace std;
 
-#define debug(x)  // cout << "rep: " << x << endl;
-#define perror(x) cout << x << ": error!"<< endl;
-#define string CString
+#pragma comment(lib, "winhttp.lib")
 
-string boundary = "---------------------------41184676334---";
-string NL       = "\r\n";
-string DD       = "--";
-char   *file_get_contents( char *);
-string make_form_data( char* name, char* value);
-string make_fileupload( char *logparam, char *logfile);
-
-bool report(char* url, char *logfile, char *logparam, long protosize)
+// The result log is already finalized. Keep delivery diagnostics separately so
+// every retry can send the same completed result, even if an acknowledgement is lost.
+struct ReportLog
 {
-  char urlbuffer [2000];
-  char pathbuffer[2000];
-  char protocol  [10];
-  char *p;
-  char *path;
-  int sControl;
-  struct sockaddr_in sin;
-  struct hostent *phe;
-  WORD wVersionRequested;
-  WSADATA wsadata;
-  int err;
+    FILE *file = NULL;
 
-  strcpy( urlbuffer, url);
+    explicit ReportLog(const char *logfile)
+    {
+        char path[4096];
+        int length = snprintf(path, sizeof(path), "%s.report.log", logfile);
+        if (length > 0)
+        {
+            if (length < sizeof(path))
+            {
+                file = fopen(path, "ab");
+            }
+        }
+    }
 
-  p = strstr( urlbuffer, "://");
-  if ( p == NULL )
-    strcpy( protocol, "http");
-  else
-  { p[0] = 0;
-    strcpy( protocol, urlbuffer);
-    strcpy( urlbuffer, p + 3);
-  }
+    ~ReportLog()
+    {
+        if (file)
+        {
+            fclose(file);
+        }
+    }
 
-  p = strchr( urlbuffer, '/');
-  strcpy( pathbuffer, p);
-  path = (char *)&pathbuffer;
-  p[0] = 0;
-  url  = (char *)&urlbuffer;
+    void Print(const char *format, ...)
+    {
+        char line[1024];
+        va_list args;
+        va_start(args, format);
+        vsnprintf(line, sizeof(line), format, args);
+        va_end(args);
+        printf("%s", line);
+        if (file)
+        {
+            SYSTEMTIME now;
+            GetLocalTime(&now);
+            fprintf(file, "%04u-%02u-%02u %02u:%02u:%02u %s", now.wYear,
+                now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond, line);
+            fflush(file);
+        }
+    }
+};
 
+struct HttpHandle
+{
+    HINTERNET value;
+    ~HttpHandle()
+    {
+        if (value)
+        {
+            WinHttpCloseHandle(value);
+        }
+    }
+};
 
-  string body = "";
-  // body += make_form_data("TIME_START",  start);
-  // body += make_form_data("TIME_END",    end);
-  // body += make_form_data("ERROR_COUNT", errors);
-  body += make_form_data(logparam, file_get_contents(logfile));
-
-  //body += make_fileupload(logparam, logfile);
-
-  string con_len; con_len.Format("%d", body.GetLength());
-
-  string header = "";
-  header  = string("POST ") + path + " HTTP/1.1" + NL;
-  header += string("Host: ") + url + NL;
-  header += "Connection: Close" + NL;
-  header += "Content-Type: multipart/form-data; boundary=" + boundary + NL;
-  header += "Content-Length: " + con_len + NL + NL;
-  header += body + NL;
-
-  wVersionRequested = MAKEWORD(1,1);
-  if ((err = WSAStartup(wVersionRequested,&wsadata)) != 0)
-  {
-    perror("WSAStartup");
-    return false;
-  }
-
-  // Den Port für den WWW-Dienst ermitteln.
-  struct servent *pse;
-    pse = getservbyname( protocol, "tcp");
-
-  // Die  IP-Adresse des Zielrechners ermitteln.
-  if ( (phe = gethostbyname( url)) == NULL )
-  {
-    perror("gethostbyname");
-    return false;
-  }
-
-  sin.sin_port   = pse->s_port;
-  sin.sin_family = AF_INET;
-  memcpy((char *)&sin.sin_addr, phe->h_addr, phe->h_length);
-  //printf("ipaddr=%d\n", phe->h_addr);
-
-  // Einen TCP/IP-Socket erzeugen.
-  sControl = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP);
-  if (sControl == -1) { perror("socket"); return false; }
-
-  if ( connect( sControl, (struct sockaddr *)&sin, sizeof(sin)) == -1 )
-  {
-      perror("connect");
-      int ec = WSAGetLastError();
-      cout << "socket error code: " << ec << endl;
-      closesocket( sControl);
-      return false;
-  }
-  debug("socket connected");
-  debug("+++begin+++++++++++++++++++++++++++++++++++++++++++++++++++++++");
-  debug((LPCTSTR)header);
-  debug("+++end+++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
-
-  send( sControl, (LPCTSTR)header, header.GetLength(), 0);
-
-  debug("socket_write--OK."   );
-
-  char out[2100];
-  //int len;
-  //if ( protosize == 0 ) protosize = 16;
-  //cout << "-------------server replies:" << endl;
-  //while ( len = recv( sControl, out, protosize, 0) ) { out[len] = 0; cout << out; break; }
-  //cout << endl << "-------------stop reply" << endl;
-
-  protosize = 200;
-  recv( sControl, out, protosize, 0);
-  char *pos = strchr(out + 5, 0x0D);
-  if ( pos ) pos[0] = 0;
-  cout << endl << out << " -- ";                                                                              //#83.2
-  closesocket( sControl);
-  debug("Socket closed...");
-  return true;
+static bool RetryHttpError(DWORD error)
+{
+    switch (error)
+    {
+        case ERROR_WINHTTP_TIMEOUT:
+        case ERROR_WINHTTP_NAME_NOT_RESOLVED:
+        case ERROR_WINHTTP_CANNOT_CONNECT:
+        case ERROR_WINHTTP_CONNECTION_ERROR:
+        case ERROR_WINHTTP_RESEND_REQUEST:
+        case ERROR_WINHTTP_INVALID_SERVER_RESPONSE:
+            return true;
+        default:
+            return false;
+    }
 }
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////
-string make_form_data(char* name, char* value)
+
+static bool RetryHttpStatus(DWORD status)
 {
-  return DD + boundary + NL + "Content-Disposition: form-data; name=" + name + NL + NL + value + NL;
+    switch (status)
+    {
+        case 408:
+        case 429:
+        case 500:
+        case 502:
+        case 503:
+        case 504:
+            return true;
+        default:
+            return false;
+    }
 }
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////
-string make_fileupload( char *logparam, char *logfile)
+
+bool report(char *url, char *logfile, char *logparam, const RetryPolicy &policy)
 {
-  string wrk = "";
-  wrk += DD + boundary + NL +
-         (string)"Content-Disposition: form-data; name='" + logparam + "'; filename='" + logfile + "'" + NL;
-  wrk += "Content-Type: text/plain" + NL + NL;
-  wrk += file_get_contents( logfile) + NL;
-  wrk += DD + boundary + DD + NL + NL;
-  return wrk;
-}
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////
-char *file_get_contents( char *source)
-{
-  #define CNT_LIMIT 20
-  CFile file;
-  CFileException ex;
-  int cnt;
+    if (!url)
+    {
+        return false;
+    }
+    if (!logfile)
+    {
+        return false;
+    }
+    ReportLog log(logfile);
+    log.Print("Starting result log upload.\n");
+    if (!logparam)
+    {
+        log.Print("Log upload requires logpostparam.\n");
+        return false;
+    }
+    if (strpbrk(logparam, "\r\n\""))
+    {
+        log.Print("Invalid logpostparam.\n");
+        return false;
+    }
+    wchar_t wideUrl[4096];
+    if (!MultiByteToWideChar(CP_ACP, 0, url, -1, wideUrl, 4096))
+    {
+        return false;
+    }
+    wchar_t host[256];
+    wchar_t path[4096];
+    URL_COMPONENTS parts = {};
+    parts.dwStructSize = sizeof(parts);
+    parts.lpszHostName = host;
+    parts.dwHostNameLength = 256;
+    parts.lpszUrlPath = path;
+    parts.dwUrlPathLength = 4096;
+    if (!WinHttpCrackUrl(wideUrl, 0, 0, &parts))
+    {
+        log.Print("Invalid log upload URL (WinHTTP %lu).\n", GetLastError());
+        return false;
+    }
+    if (parts.nScheme != INTERNET_SCHEME_HTTP)
+    {
+        if (parts.nScheme != INTERNET_SCHEME_HTTPS)
+        {
+            return false;
+        }
+    }
 
-  for ( cnt = 0; cnt < CNT_LIMIT; ++cnt )
-  {
-    if( file.Open( source, CFile::modeRead, &ex) ) break;
-    Sleep(1000); // 1 sec
-  }
-
-  if ( cnt == CNT_LIMIT )
-  {
-    char errtext[1024];
-    char errtext2[1024];
-    ex.GetErrorMessage(errtext, 1024);
-    sprintf(errtext2, " -- after %d tries", cnt);
-    strcat(errtext, errtext2);
-    throw errtext;
-  }
-  if ( cnt > 0 ) cout << "It needs " << ++cnt << " tries to reopen the logfile.";
-
-  int length = file.GetLength();
-  if( length == 0 )
-    throw "********* logfile seems to be empty! *********";
-
-  char* buf = new char[length + 2];
-  file.Read( buf, length);
-  buf[length] = '\0';
-  file.Close();
-  return buf;
+    // Read the completed log once; every attempt sends exactly the same payload.
+    HANDLE file = CreateFileA(logfile, GENERIC_READ, FILE_SHARE_READ, NULL,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+    {
+        log.Print("Cannot read result log (Windows %lu).\n", GetLastError());
+        return false;
+    }
+    LARGE_INTEGER size;
+    if (!GetFileSizeEx(file, &size))
+    {
+        CloseHandle(file);
+        return false;
+    }
+    if (size.QuadPart <= 0)
+    {
+        CloseHandle(file);
+        return false;
+    }
+    if (size.QuadPart > 0x7ffff000)
+    {
+        CloseHandle(file);
+        return false;
+    }
+    const char boundary[] = "---------------------------41184676334---";
+    char prefix[4096];
+    int prefixLength = snprintf(prefix, sizeof(prefix),
+        "--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n", boundary, logparam);
+    if (prefixLength < 0)
+    {
+        CloseHandle(file);
+        return false;
+    }
+    if (prefixLength >= sizeof(prefix))
+    {
+        CloseHandle(file);
+        return false;
+    }
+    char suffix[128];
+    int suffixLength = snprintf(suffix, sizeof(suffix), "\r\n--%s--\r\n", boundary);
+    DWORD length = (DWORD)size.QuadPart;
+    DWORD bodyLength = prefixLength + length + suffixLength;
+    char *body = new (std::nothrow) char[bodyLength];
+    if (!body)
+    {
+        CloseHandle(file);
+        return false;
+    }
+    memcpy(body, prefix, prefixLength);
+    DWORD read = 0;
+    bool loaded = ReadFile(file, body + prefixLength, length, &read, NULL) != FALSE;
+    CloseHandle(file);
+    if (read != length)
+    {
+        loaded = false;
+    }
+    if (!loaded)
+    {
+        delete[] body;
+        return false;
+    }
+    memcpy(body + prefixLength + length, suffix, suffixLength);
+    bool success = false;
+    for (long attempt = 1; attempt <= policy.attempts; ++attempt)
+    {
+        if (attempt > 1)
+        {
+            long delay = RetryDelay(policy, attempt - 1);
+            log.Print("Log upload retry %ld of %ld in %ld seconds.\n", attempt, policy.attempts, delay);
+            if (!RetryWait(delay))
+            {
+                break;
+            }
+        }
+        // One initial report is still useful after an interrupted synchronization.
+        HttpHandle internet =
+        {
+            WinHttpOpen(L"SFTPS", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+                WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0)
+        };
+        if (!internet.value)
+        {
+            break;
+        }
+        WinHttpSetTimeouts(internet.value, 15000, 15000, 15000, 15000);
+        HttpHandle connection =
+        {
+            WinHttpConnect(internet.value, host, parts.nPort, 0)
+        };
+        if (!connection.value)
+        {
+            break;
+        }
+        HttpHandle request =
+        {
+            WinHttpOpenRequest(connection.value, L"POST", path[0] ? path : L"/", NULL,
+                WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0)
+        };
+        if (!request.value)
+        {
+            break;
+        }
+        // A redirect must not turn a report POST into a successful GET.
+        DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+        WinHttpSetOption(request.value, WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof(redirects));
+        const wchar_t headers[] =
+            L"Content-Type: multipart/form-data; boundary=---------------------------41184676334---\r\n";
+        bool sent = WinHttpSendRequest(request.value, headers, (DWORD)-1,
+            body, bodyLength, bodyLength, 0) != FALSE;
+        if (sent)
+        {
+            sent = WinHttpReceiveResponse(request.value, NULL) != FALSE;
+        }
+        if (!sent)
+        {
+            DWORD error = GetLastError();
+            log.Print("Log upload attempt %ld failed: WinHTTP %lu.\n", attempt, error);
+            if (!RetryHttpError(error))
+            {
+                break;
+            }
+            continue;
+        }
+        DWORD status = 0;
+        DWORD statusSize = sizeof(status);
+        if (!WinHttpQueryHeaders(request.value, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+            WINHTTP_HEADER_NAME_BY_INDEX, &status, &statusSize, WINHTTP_NO_HEADER_INDEX))
+        {
+            log.Print("Cannot read log upload HTTP status (WinHTTP %lu).\n", GetLastError());
+            break;
+        }
+        log.Print("Log upload attempt %ld: HTTP %lu.\n", attempt, status);
+        if (status >= 200)
+        {
+            if (status < 300)
+            {
+                success = true;
+                break;
+            }
+        }
+        if (!RetryHttpStatus(status))
+        {
+            break;
+        }
+    }
+    delete[] body;
+    log.Print(success ? "Result log delivered.\n" : "Result log delivery failed; original logfile retained.\n");
+    return success;
 }

@@ -137,9 +137,19 @@ struct RemoteSession
     void *callbackArg = NULL;
     long callbackBytes = 0;
     char response[512] = {};
+    RemoteSettings settings = {};
+    bool retryable = false;
+    bool broken = false;
 
     ~RemoteSession()
     {
+        if (broken)
+        {
+            if (socket != INVALID_SOCKET)
+            {
+                shutdown(socket, SD_BOTH);
+            }
+        }
         if (ftp)
         {
             FtpQuit(ftp);
@@ -188,6 +198,21 @@ static int Failure(RemoteSession *session, const char *operation, bool log = tru
 {
     char *message = NULL;
     int code = libssh2_session_last_error(session->ssh, &message, NULL, 0);
+    session->retryable = false;
+    switch (code)
+    {
+        case LIBSSH2_ERROR_SOCKET_SEND:
+        case LIBSSH2_ERROR_SOCKET_RECV:
+        case LIBSSH2_ERROR_SOCKET_DISCONNECT:
+        case LIBSSH2_ERROR_SOCKET_TIMEOUT:
+        case LIBSSH2_ERROR_TIMEOUT:
+        case LIBSSH2_ERROR_BAD_SOCKET:
+            session->retryable = true;
+            session->broken = true;
+            // Stop cleanup from waiting again on the same dead connection.
+            shutdown(session->socket, SD_BOTH);
+            break;
+    }
     unsigned long status = 0;
     if (session->sftp)
     {
@@ -205,6 +230,7 @@ static int Failure(RemoteSession *session, const char *operation, bool log = tru
 
 static int LocalFailure(RemoteSession *session, const char *message)
 {
+    session->retryable = false;
     snprintf(session->response, sizeof(session->response), "SFTP: %s", message);
     LOG_printf("E%s", session->response);
     return 0;
@@ -562,6 +588,7 @@ static bool StartSftp(RemoteSession *session)
             char detail[384];
             snprintf(detail, sizeof(detail), "subsystem startup timed out after 5 seconds: %s", previous);
             LocalFailure(session, detail);
+            session->retryable = true;
             break;
         }
         int directions = libssh2_session_block_directions(session->ssh);
@@ -610,6 +637,7 @@ static int ConnectSftp(RemoteSession *session, const RemoteSettings &settings, c
     session->socket = ConnectSocket(host, port);
     if (session->socket == INVALID_SOCKET)
     {
+        session->retryable = true;
         return 0;
     }
     session->ssh = libssh2_session_init();
@@ -710,6 +738,7 @@ int RemoteConnect(const RemoteSettings &settings, RemoteSession **output)
     {
         return 0;
     }
+    session->settings = settings;
     if (settings.protocol != RemoteFtp)
     {
         int result = ConnectSftp(session, settings, host);
@@ -1032,13 +1061,95 @@ static int Transfer(const char *local, const char *remote, bool upload, RemoteSe
     return 1;
 }
 
+static bool ReconnectSftp(RemoteSession *session)
+{
+    RemoteSession replacement;
+    replacement.settings = session->settings;
+    char host[256];
+    snprintf(host, sizeof(host), "%s", session->settings.host);
+    char *colon = strchr(host, ':');
+    if (colon)
+    {
+        *colon = 0;
+    }
+    // Reverify trust and authenticate every new session; never fall back to FTP.
+    if (ConnectSftp(&replacement, session->settings, host) != 1)
+    {
+        session->retryable = replacement.retryable;
+        snprintf(session->response, sizeof(session->response), "%s",
+            replacement.response[0] ? replacement.response : "SFTP reconnect failed: endpoint unavailable");
+        replacement.broken = true;
+        return false;
+    }
+    // Keep the session address and callbacks stable for the worker using it.
+    SOCKET oldSocket = session->socket;
+    LIBSSH2_SESSION *oldSsh = session->ssh;
+    LIBSSH2_SFTP *oldSftp = session->sftp;
+    session->socket = replacement.socket;
+    session->ssh = replacement.ssh;
+    session->sftp = replacement.sftp;
+    replacement.socket = oldSocket;
+    replacement.ssh = oldSsh;
+    replacement.sftp = oldSftp;
+    replacement.broken = true;
+    session->broken = false;
+    session->retryable = false;
+    session->response[0] = 0;
+    return true;
+}
+
+static int TransferWithRetry(const char *local, const char *remote, bool upload, RemoteSession *session)
+{
+    const RetryPolicy &policy = session->settings.retry;
+    for (long attempt = 1; attempt <= policy.attempts; ++attempt)
+    {
+        if (g_interrupt)
+        {
+            return LocalFailure(session, "transfer interrupted");
+        }
+        if (attempt > 1)
+        {
+            long delay = RetryDelay(policy, attempt - 1);
+            LOG_printf("ISFTP retry %ld of %ld for %s in %ld seconds (restart from byte zero)",
+                attempt, policy.attempts, remote, delay);
+            if (!RetryWait(delay))
+            {
+                return LocalFailure(session, "transfer interrupted during retry delay");
+            }
+        }
+        bool connected = true;
+        if (session->broken)
+        {
+            // A permanent reconnect failure (e.g. changed host key) remains terminal.
+            if (!session->retryable)
+            {
+                return 0;
+            }
+            connected = ReconnectSftp(session);
+        }
+        if (connected)
+        {
+            if (Transfer(local, remote, upload, session))
+            {
+                return 1;
+            }
+        }
+        if (!session->retryable)
+        {
+            return 0;
+        }
+    }
+    LOG_printf("ESFTP retry budget exhausted for %s: %s", remote, session->response);
+    return 0;
+}
+
 int RemoteGet(const char *local, const char *remote, char mode, RemoteSession *session)
 {
     if (session->ftp)
     {
         return FtpGet(local, remote, mode, session->ftp);
     }
-    return Transfer(local, remote, false, session);
+    return TransferWithRetry(local, remote, false, session);
 }
 
 int RemotePut(const char *local, const char *remote, char mode, RemoteSession *session)
@@ -1047,7 +1158,7 @@ int RemotePut(const char *local, const char *remote, char mode, RemoteSession *s
     {
         return FtpPut(local, remote, mode, session->ftp);
     }
-    return Transfer(local, remote, true, session);
+    return TransferWithRetry(local, remote, true, session);
 }
 
 int RemoteMkdir(const char *path, RemoteSession *session)

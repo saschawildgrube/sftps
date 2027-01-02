@@ -76,6 +76,7 @@ static char *CONF_TEMPLATE_FILE = "X(;[SETTINGS] [SOURCE] [TARGET])"
                   "KS(STATUSFILE) W(DEBUG) KX(LOGLEVEL;SILENT BRIEF INFO=INFORMATIONAL VERBOSE DEBUG DEBUG2)" //#46#54#57#61
                   "KX(NONANSI;ERROR WARNING)"                                                                 //#69.2
                   "W(FORCEUPLOAD)"                                                                            //#87.2
+                  "KN(RETRYATTEMPTS) KN(LOGRETRYATTEMPTS) KN(RETRYDELAY) KN(RETRYMAXDELAY)"
    /* address  */ "KS(FTPSERVER) KN(PORT) KS(USER) KS(PASSWORD) KS(ROOTDIR) KX(PROTOCOL;AUTO SFTP FTP) KN(SFTPPORT) KS(HOSTKEY) KS(KNOWNHOSTS) KS(PRIVATEKEY) KS(KEYPASSPHRASE)"
                   ;
 //----------------------------------------------------------------------------------------------
@@ -95,6 +96,7 @@ static char *CONF_TEMPLATE =
                   "KS(STATUSFILE) W(DEBUG) KX(LOGLEVEL;SILENT BRIEF INFO=INFORMATIONAL VERBOSE DEBUG DEBUG2)" //#46#54#57
                   "W(dummy5)"                                                                                 //#69.2
                   "W(dummy6)"                                                                                 //#87.2
+                  "KN(RETRYATTEMPTS) KN(LOGRETRYATTEMPTS) KN(RETRYDELAY) KN(RETRYMAXDELAY)"
      /* source */ "KS(-SOURCE_FTPSERVER=SOURCE_FTPSERVER)"
                   "KN(-SOURCE_PORT=SOURCE_PORT)"
                   "KS(-SOURCE_USER=SOURCE_USER) KS(-SOURCE_PASSWORD=SOURCE_PASSWORD)"
@@ -160,6 +162,10 @@ typedef struct
   long  loglevel;          //  1:SILENT, 2:BRIEF, 3:INFO 4:VERBOSE, 5:DEBUG, 6:DEBUG2                         //#57
   long  nonansi;           //  1:ERROR, 2:WARNING                                                             //#69.2
   long  forceupload;       //  force upload of files: simulate target is empty (empty traget treelist)        //#87.2
+  long retryattempts;
+  long logretryattempts;
+  long retrydelay;
+  long retrymaxdelay;
 } TSettings;
 
 typedef struct

@@ -547,15 +547,22 @@ int main (int argc, char **argv)
     {
       if (CConfig::s_params.settings.logfile)
       {
+        RetryPolicy policy =
+        {
+          CConfig::s_params.settings.logretryattempts,
+          CConfig::s_params.settings.retrydelay,
+          CConfig::s_params.settings.retrymaxdelay
+        };
         if (report(CConfig::s_params.settings.logurl,
                    CConfig::s_params.settings.logfile,
-                   CConfig::s_params.settings.logpostparam, 0))
+                   CConfig::s_params.settings.logpostparam, policy))
         {
           printf(MESS_REPORT_OK);
         }
         else
         {
           printf(MESS_REPORT_ERROR);
+          g_errors_encountered = true;
         }
       }
     }

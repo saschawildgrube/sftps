@@ -1,4 +1,4 @@
-# SFTPS 4.0.0
+# SFTPS 4.1.0
 
 Self-contained Win32 console build of Savvy FTP Synchronizer, migrated from
 Visual C++ 6. Version 4.0 defaults to native SSH/SFTP using libssh2 and Windows CNG.
@@ -96,6 +96,46 @@ successful and failed runs both send the completed result log. Connection,
 authentication, host-key and trust-timeout failures include an error status and
 the final statistics before upload; they retain a nonzero process exit code.
 
+## Connection recovery and log delivery
+
+SFTP file uploads and downloads retry transient socket failures and timeouts on
+a fresh connection. Each reconnect verifies the host key and authenticates again;
+it never falls back to FTP. A retry restarts the temporary transfer file from byte
+zero. The existing destination is replaced only after the transfer succeeds, and
+the file is counted once. Permission, local-file, authentication rejection and
+host-key errors are not retried. Cancellation interrupts retry delays.
+
+Optional `[settings]` values (also accepted on the command line):
+
+```ini
+retryattempts=4
+logretryattempts=4
+retrydelay=5
+retrymaxdelay=60
+```
+
+Attempt counts include the first attempt; `1` disables retries. Transfer attempts
+are bounded per file, separately from log delivery attempts. Delays double from
+`retrydelay` seconds up to `retrymaxdelay`: the defaults wait 5, 10 and 20 seconds.
+Attempts must be 1–100, delays 1–3600 seconds, and the maximum delay must be at
+least the initial delay. Existing configs automatically get these defaults.
+Initial connections, directory operations and legacy FTP retain their existing
+behavior; these new SFTP retries apply to file contents, including remote close.
+
+Log reporting uses Windows WinHTTP with HTTP/HTTPS, explicit ports, normal TLS
+certificate validation and 15-second network timeouts. Only HTTP 2xx counts as
+delivery. Network failures, incomplete responses, HTTP 408, 429, 500, 502, 503 and
+504 are retried; other HTTP errors and redirects fail without retry. Each attempt
+sends the identical completed log with a complete multipart body. An acknowledgement
+can be lost after the service accepts a POST, so the receiving service should
+deduplicate repeated logs (for example by job identity and `TIME_START`).
+
+Delivery diagnostics are printed and appended to `<logfile>.report.log`. The
+original result log remains unchanged and available for manual resubmission.
+Its `STATUS` describes synchronization; a delivery failure additionally makes
+the process exit nonzero, even when synchronization succeeded. No retry queue
+persists across runs.
+
 ## Build
 
 Install Visual Studio Build Tools with MSVC x86/x64, C++ MFC/ATL and a Windows
@@ -125,6 +165,7 @@ application and libssh2.
 # Optional integration test dependencies, in a Python virtual environment:
 python -m pip install paramiko pyftpdlib
 python tests/sftp-integration.py build/Release/sftps.exe
+python tests/retry-integration.py build/Release/sftps.exe
 ```
 
 Core tests cover lists, SDXF serialization (including a size greater than
@@ -145,6 +186,11 @@ reuse, changed server keys, corrupt files and explicit hostkey precedence. It ne
 existing user configuration or contacts a real server. Temporary logs are kept
 for inspection. Python and its dependencies are test tools only, not runtime
 requirements.
+
+The retry suite injects mid-transfer disconnects, a socket timeout, permission
+denial, changed host keys on reconnect, temporary HTTP errors and lost HTTP
+connections. It checks exact bytes, final counters, retry limits, unchanged report
+payloads, delivery diagnostics and nonzero exit codes on exhausted retries.
 
 ## Sources and licenses
 
@@ -174,8 +220,7 @@ subsystem request, and a startup timeout, including actual FTP transfers after
 fallback and SFTP-only behavior.
 
 Release Win32 build and localhost SFTP/FTP integration tests pass with Visual
-Studio Build Tools 2026. A pre-existing warning remains in the HTTP report
-reader's conversion of file length to `int`. Corporate-network interoperability
+Studio Build Tools 2026. Corporate-network interoperability
 still needs a run on the affected laptop with its verified server host key.
 
 Debug builds have not been verified in this change.

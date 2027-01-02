@@ -43,3 +43,4 @@ Desktop.ini
 
 #Project Specific
 /test/
+__pycache__/
